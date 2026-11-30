@@ -1,10 +1,11 @@
-extends Button
+class_name ProjectButton extends Button
 
 const DOWNLOAD_FORMAT_STRING : String = "https://github.com/godotengine/godot/releases/download/%s/%s.zip"
 
-var _install_path : String
-var _project_path : String
 var _godot_version : String
+var _install_path : String
+var _last_modified : int
+var _project_path : String
 
 func setup(project_name : String, godot_version : String, install_path : String, project_path : String):
 	_godot_version = godot_version
@@ -22,6 +23,9 @@ func _ready():
 	pressed.connect(_launch_project)
 	%VersionDownloadButton.pressed.connect(_on_download_pressed)
 
+func get_last_modified() -> int:
+	return _last_modified
+
 func _launch_project():
 	var result = OS.create_process(_install_path, ["--editor", "--path", _project_path])
 	print("Return code %d executing %s for %s" % [result, _install_path, _project_path])
@@ -31,3 +35,6 @@ func _on_download_pressed():
 	version_base = version_base.left(version_base.find("_"))
 	print(version_base)
 	OS.shell_open(DOWNLOAD_FORMAT_STRING % [version_base, _godot_version])
+
+func set_last_modified(last_modified : int) -> void:
+	_last_modified = last_modified

@@ -63,12 +63,15 @@ func _build_install_controls():
 		new_install.setup(install, install_path)
 
 func _build_project_controls():
+	var projects : Array[ProjectButton] = []
+	
 	for project in DirAccess.get_directories_at(_project_dir):
 		var project_path : String = "%s/%s" % [_project_dir, project]
 		var project_file_path : String = project_path + "/project.godot"
 		var lock_path : String = project_path + "/godot-version.lock"
 		var godot_version = null
 		var maj_minor = _get_maj_minor(project_file_path)
+		var last_modified : int = 0
 		
 		if maj_minor == null:
 			continue
@@ -78,13 +81,20 @@ func _build_project_controls():
 
 		if FileAccess.file_exists(lock_path):
 			godot_version = FileAccess.get_file_as_string(lock_path)
+			last_modified = FileAccess.get_modified_time(project_file_path)
 		else:
 			godot_version = _build_lock(lock_path, project_path, maj_minor)
 		
-		var new_project = _project_scene.instantiate()
-		%ProjectsContainer.add_child(new_project)
+		var new_project = _project_scene.instantiate() as ProjectButton
+		new_project.set_last_modified(last_modified)
+		projects.append(new_project)
 		var exe_filename = godot_version.trim_suffix(".exe") + ".exe"
 		new_project.setup(project, godot_version, "%s/%s/%s" % [_install_dir, godot_version, exe_filename], project_path)
+	
+	projects.sort_custom(func (a : ProjectButton, b : ProjectButton): return a.get_last_modified() > b.get_last_modified())
+	
+	for project in projects:
+		%ProjectsContainer.add_child(project)
 
 func _get_maj_minor(project_file_path):
 	var config_file = ConfigFile.new()
