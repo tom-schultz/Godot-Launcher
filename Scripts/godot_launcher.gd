@@ -40,9 +40,10 @@ func _build_lock(lock_path : String, project_dir: String, maj_minor : String):
 			continue
 
 		if install.contains(maj_minor) and (not csharp or install.contains("mono")):
-			print("Locking %s at version %s." % [project_dir, install])
+			var agnostic_install : String = _get_platform_agnostic_install(install)
+			print("Locking %s at version %s." % [project_dir, agnostic_install])
 			var file = FileAccess.open(lock_path, FileAccess.WRITE)
-			file.store_string(install)
+			file.store_string(agnostic_install)
 			file.close()
 			return install
 
@@ -55,7 +56,7 @@ func _build_install_controls():
 			
 		var install_path : String = "%s/%s/%s" % [_install_dir, install, install]
 		
-		if not install_path.ends_with(".exe"):
+		if OS.has_feature("windows") and not install_path.ends_with(".exe"):
 			install_path += ".exe"
 		
 		var new_install = _install_scene.instantiate()
@@ -80,6 +81,7 @@ func _build_project_controls():
 			continue
 
 		if FileAccess.file_exists(lock_path):
+			var platform_agnostic_install : String = FileAccess.get_file_as_string(lock_path)
 			godot_version = FileAccess.get_file_as_string(lock_path)
 			last_modified = FileAccess.get_modified_time(project_file_path)
 		else:
@@ -88,13 +90,26 @@ func _build_project_controls():
 		var new_project = _project_scene.instantiate() as ProjectButton
 		new_project.set_last_modified(last_modified)
 		projects.append(new_project)
-		var exe_filename = godot_version.trim_suffix(".exe") + ".exe"
-		new_project.setup(project, godot_version, "%s/%s/%s" % [_install_dir, godot_version, exe_filename], project_path)
+		var executable_filename : String = godot_version
+		
+		if OS.has_feature("windows"):
+			godot_version += "_win64"
+			executable_filename = godot_version.trim_suffix(".exe") + "_win64.exe"
+		else:
+			godot_version += "_linux.x86_64"
+			executable_filename = godot_version.trim_suffix(".x86_64") + ".x86_64"
+		
+		new_project.setup(project, godot_version, "%s/%s/%s" % [_install_dir, godot_version, executable_filename], project_path)
 	
 	projects.sort_custom(func (a : ProjectButton, b : ProjectButton): return a.get_last_modified() > b.get_last_modified())
 	
 	for project in projects:
 		%ProjectsContainer.add_child(project)
+
+func _get_platform_agnostic_install(install_filename : String) -> String:
+	return install_filename \
+	.replace("_linux.x86_64", "") \
+	.replace("_win64.exe", "")
 
 func _get_maj_minor(project_file_path):
 	var config_file = ConfigFile.new()

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Encoding=UTF-8
+Version=1.0
+Type=Application
+Terminal=false
+Exec=/home/tom/gamedev/godot/launcher/godot-launcher.x86_64
+Name=Godot Launcher
+Icon=/home/tom/gamedev/godot/launcher/icon.svg
