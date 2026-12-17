@@ -5,7 +5,7 @@
 .import/
 export.cfg
 
-build/
+Build/
 
 # Imported translations (automatically generated from CSV files)
 *.translation
